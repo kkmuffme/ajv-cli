@@ -345,6 +345,37 @@ describe('validate', function () {
       done()
     })
   })
+
+  // https://github.com/jirutka/ajv-cli/issues/3
+  // This tests that schemas declaring a built-in meta-schema (like 2020-12) in their $schema
+  // can be used without causing "schema already exists" errors due to addUsedSchema conflicts.
+  describe('validate with schema using built-in meta-schema', () => {
+    it('should validate data with a schema that declares 2020-12 meta-schema', done => {
+      cli(
+        `validate --spec=draft2020 -s ${fdir}/meta/schema_2020.json ${fdir}/meta/data_for_2020_schema.json`,
+        (error, stdout, stderr) => {
+          assert.equal(error, null)
+          assert.match(stderr, /^.*\bdata_for_2020_schema.json valid\s$/)
+          assert.equal(stdout, '')
+          done()
+        },
+      )
+    })
+
+    it('should validate invalid data with a schema that declares 2020-12 meta-schema', done => {
+      cli(
+        `validate --spec=draft2020 --errors=json-oneline --merge-errors=false -s ${fdir}/meta/schema_2020.json ${fdir}/meta/invalid_data_for_2020_schema.json`,
+        (error, stdout, stderr) => {
+          assert(error instanceof Error)
+          assert.match(stderr, /^.*\binvalid_data_for_2020_schema.json invalid\s$/)
+          const err = JSON.parse(stdout)[0]
+          assert.equal(err.keyword, 'required')
+          assert.equal(err.params.missingProperty, 'name')
+          done()
+        },
+      )
+    })
+  })
 })
 
 function assertValid(stdout: string, count: number, extraLines = 0): string[] {

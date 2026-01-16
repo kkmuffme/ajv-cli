@@ -52,6 +52,10 @@ export async function initAjv(
   // longer schema compilation size and memory requirements.
   ajvOpts.inlineRefs ??= 8
 
+  // fix https://github.com/ajv-validator/ajv-cli/issues/199
+  // to allow validating schema itself using the meta schemas
+  ajvOpts.addUsedSchema = false
+
   const Ajv = ajvClasses[spec]
   const ajv = new Ajv(ajvOpts)
 
